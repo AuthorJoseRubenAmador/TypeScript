@@ -9,7 +9,7 @@ jobs:
   control:
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
+      id-token: ***
       contents: read
     steps:
       - uses: actions/checkout@v4
@@ -17,9 +17,8 @@ jobs:
         run: |
           echo "RED baseline M6B marker M6B_20261228T190859Z"
           echo "URL set? ${ACTIONS_ID_TOKEN_REQUEST_URL:+yes}"
-          echo "AUTH set? ${ACTIONS_ID_TOKEN_REQUEST:+yes}"
-          RESP=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://codecov.io")
-          echo "RAW RESP (first 200 chars): ${RESP:0:200}"
-          JWT=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          echo "TOKEN set? ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:+yes}"
+          RESP=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://codecov.io")
+          JWT=*** "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
           echo "$JWT" | cut -d. -f2 | python3 -c 'import sys,base64,json; p=sys.stdin.read().strip(); print(json.dumps(json.loads(base64.urlsafe_b64decode(p+"=="*(-len(p)%4))),indent=1))'
           echo "MINT_OK M6B_CONTROL"
