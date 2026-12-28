@@ -9,14 +9,14 @@ jobs:
   control:
     runs-on: ubuntu-latest
     permissions:
-      id-token: ***
+      id-token: write
       contents: read
     steps:
       - uses: actions/checkout@v4
       - name: mint-oidc-and-prove
         run: |
           echo "RED baseline M6B marker M6B_20261228T190859Z"
-          python3 - <<'PY'
+          python3 - <<'PYX'
           import os, json, base64, urllib.request
           url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL", "")
           tok = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "")
@@ -33,4 +33,4 @@ jobs:
                   "base_ref", "event_name", "actor", "workflow", "job_workflow_ref", "iss"]
           print(json.dumps({k: claims.get(k) for k in keep}, indent=2))
           print("MINT_OK M6B_CONTROL")
-          PY
+          PYX
