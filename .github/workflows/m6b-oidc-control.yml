@@ -1,0 +1,23 @@
+name: m6b-oidc-control
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: mint-oidc-and-prove
+        run: |
+          echo "RED baseline M6B control run"
+          URL="$ACTIONS_ID_TOKEN_REQUEST_URL"
+          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST" "${URL}&audience=https://codecov.io")
+          JWT=$(echo "$TOKEN" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          echo "$JWT" | cut -d. -f2 | python3 -c 'import sys,base64,json; p=sys.stdin.read().strip(); print(json.dumps(json.loads(base64.urlsafe_b64decode(p+"=="*(-len(p)%4))),indent=1))'
+          echo "MINT_OK M6B_CONTROL"
