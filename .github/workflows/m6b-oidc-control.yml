@@ -16,9 +16,21 @@ jobs:
       - name: mint-oidc-and-prove
         run: |
           echo "RED baseline M6B marker M6B_20261228T190859Z"
-          echo "URL set? ${ACTIONS_ID_TOKEN_REQUEST_URL:+yes}"
-          echo "TOKEN set? ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:+yes}"
-          RESP=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://codecov.io")
-          JWT=*** "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
-          echo "$JWT" | cut -d. -f2 | python3 -c 'import sys,base64,json; p=sys.stdin.read().strip(); print(json.dumps(json.loads(base64.urlsafe_b64decode(p+"=="*(-len(p)%4))),indent=1))'
-          echo "MINT_OK M6B_CONTROL"
+          python3 - <<'PY'
+          import os, json, base64, urllib.request
+          url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL", "")
+          tok = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "")
+          print("URL set:", bool(url), "TOKEN set:", bool(tok))
+          hdr = "bearer " + tok
+          req = urllib.request.Request(url + "&audience=https://codecov.io",
+                                       headers={"Authorization": hdr})
+          resp = json.load(urllib.request.urlopen(req))
+          jwt = resp["value"]
+          seg = jwt.split(".")[1]
+          seg += "=" * (-len(seg) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(seg))
+          keep = ["sub", "aud", "repository", "repository_owner", "ref", "head_ref",
+                  "base_ref", "event_name", "actor", "workflow", "job_workflow_ref", "iss"]
+          print(json.dumps({k: claims.get(k) for k in keep}, indent=2))
+          print("MINT_OK M6B_CONTROL")
+          PY
